@@ -1,4 +1,5 @@
 using UndercutKing;
+await NativeUiStartupRegression.RunAsync();
 
 if (args.Contains("--probe")) { await TransportRegression.ProbeAsync(); return; }
 FramePacerRegression.Run();

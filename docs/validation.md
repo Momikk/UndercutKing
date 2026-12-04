@@ -192,3 +192,11 @@ Release 构建：0 警告、0 错误。10 项价格判断回归场景通过，�
 ## 0.1.2.1 — 2026-11-19
 
 保留结果窗口尚未就绪时的限流重试，新增游戏框架线程只读 IPC IsMarketSearchRecovering。结果窗口绑定最多等待 2 秒，单次重试回执最多等待 10 秒，超时及发包失败结束等待。正式 Release 构建、打包通过，0 错误；NU1900 为 NuGet 漏洞服务连接失败。离线完整回归通过，市场重试覆盖 31 项。另一会话提供独立开发版空闲 IPC 返回 false 的游戏验收记录；本次补充超时保护后仅做离线检查，真实服务端限流下的完整联动未复现。
+
+## 0.1.2.2 — 2026-12-04
+
+原生 UI 初始化移至 LoadAsync 返回后的独立异步任务。使用公开 InstalledPlugins/IsLoaded，通过框架线程轮询 DailyRoutines，已加载立即放行，否则从开始等待起最多 60 秒。KamiToolKit、窗口与依赖回调按此顺序初始化；卸载取消任务并等待退出后清理部分初始化资源。KamiToolKit 的异步关闭回调注册新增取消检查。日志记录两种放行原因和原生初始化完成。
+
+Release 构建和打包通过，0 错误，2 项 NU1900 警告来自 NuGet 漏洞信息服务无法连接。完整价格与库存等回归通过。新增 9 项延后初始化检查覆盖 DR 已就绪、重复启动、缺失/禁用/失败的虚拟 60 秒超时、等待及初始化过程中卸载、加载取消和手动启用绕过等待；7 项原生组件生命周期检查通过。未在游戏内执行操作，真实冷启动并发兼容性、实际 60 秒计时和手动启用需由协调会话验收。
+
+最终版本仅 PluginLoadReason.Boot 执行 DR 等待。Highlighter 的 PostDraw/PreFinalize、BagOverlay.Draw、DTR 及设置入口均在放行并完成 KamiToolKit 后注册。NativeReader 的 SelectString 生命周期保留为基础雇员采集，与 KamiToolKit 的 FireCallback 注册分别归属不同用途。

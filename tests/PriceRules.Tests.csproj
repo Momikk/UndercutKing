@@ -6,6 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../UndercutKing/NativeUiStartup.cs" Link="NativeUiStartup.cs" />
     <Compile Include="../UndercutKing/IpcSnapshot.cs" Link="IpcSnapshot.cs" />
     <Compile Include="../UndercutKing/MarketSearchRetry.cs" Link="MarketSearchRetry.cs" />
     <Compile Include="../UndercutKing/MixedQualityRules.cs" Link="MixedQualityRules.cs" />

@@ -28,14 +28,16 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal NativeReader Reader { get; }
     internal RetainerSnapshot? Active { get; private set; }
     internal IReadOnlySet<uint> BagItems { get; private set; } = new HashSet<uint>();
-    private readonly Highlighter highlighter;
-    private readonly BagOverlay bagOverlay;
+    private Highlighter? highlighter;
+    private BagOverlay? bagOverlay;
     private readonly BackgroundFrameLimiter backgroundFrameLimiter;
     private readonly MarketSearchRecovery marketSearchRecovery;
     internal bool IsMarketSearchRecovering(uint item) => marketSearchRecovery.IsRecovering(item);
     private NativeSettingsWindow? main;
-    private bool nativeUiReady;
-    private readonly DtrCounter dtrCounter;
+    private bool nativeUiStarted;
+    private bool nativeCallbacksRegistered;
+    private readonly NativeUiStartup nativeUiStartup;
+    private DtrCounter? dtrCounter;
     private readonly UndercutIpc ipc;
     private DateTimeOffset nextTick;
     private DateTimeOffset nextSave;
@@ -65,30 +67,54 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Prices = new();
         Reader = new(Prices, Config);
         marketSearchRecovery = new(Config, Reader);
-        highlighter = new(this);
-        dtrCounter = new(this, Open);
         Reader.SnapshotReady += MenuSnapshot;
-        Commands.AddHandler("/undercutking", new CommandInfo(OnCommand) { HelpMessage = "打开压价之王设置与价格状态。" });
-        Commands.AddHandler("/uking", new CommandInfo(OnCommand) { HelpMessage = "打开压价之王。" });
-        bagOverlay = new(this);
-        Interface.UiBuilder.OpenMainUi += Open;
-        Interface.UiBuilder.OpenConfigUi += Open;
         MarketBoard.OfferingsReceived += Receive;
         ipc = new(this);
         Framework.Update += Tick;
         backgroundFrameLimiter = new(Config);
+        nativeUiStartup = new(
+            token => Framework.Run(() => Interface.InstalledPlugins.Any(p =>
+                p.InternalName == "DailyRoutines" && p.IsLoaded), token),
+            InitializeNativeUiAsync,
+            reason => Log.Information("UndercutKing native UI startup released: {Reason}", reason),
+            ex => Log.Error(ex, "UndercutKing deferred native UI initialization failed"));
         Log.Information("UndercutKing loaded: menu-based retainer capture, market hook={Market}", Reader.MarketHookReady);
     }
 
-    public async Task LoadAsync(CancellationToken cancellationToken)
+    public Task LoadAsync(CancellationToken cancellationToken)
     {
-        await KamiToolKitLibrary.InitializeAsync(Interface);
-        nativeUiReady = true;
-        cancellationToken.ThrowIfCancellationRequested();
-        await Framework.Run(() => main = new NativeSettingsWindow(this)
+        nativeUiStartup.Start(Interface.Reason == PluginLoadReason.Boot, cancellationToken);
+        return Task.CompletedTask;
+    }
+
+    private async Task InitializeNativeUiAsync(CancellationToken token)
+    {
+        await Framework.Run(async () =>
         {
-            InternalName = "UndercutKingSettings", Title = "压价之王 UndercutKing", Size = new(760, 460),
-        });
+            token.ThrowIfCancellationRequested();
+            if (disposed) return;
+            nativeUiStarted = true;
+            await KamiToolKitLibrary.InitializeAsync(Interface, cancellationToken: token);
+        }, token);
+        await Framework.Run(() =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (disposed) return;
+            main = new NativeSettingsWindow(this)
+            {
+                InternalName = "UndercutKingSettings", Title = "压价之王 UndercutKing", Size = new(760, 460),
+            };
+            highlighter = new(this);
+            bagOverlay = new(this);
+            dtrCounter = new(this, Open);
+            // Cleanup also handles a registration failure partway through this block.
+            nativeCallbacksRegistered = true;
+            Commands.AddHandler("/undercutking", new CommandInfo(OnCommand) { HelpMessage = "打开压价之王设置与价格状态。" });
+            Commands.AddHandler("/uking", new CommandInfo(OnCommand) { HelpMessage = "打开压价之王。" });
+            Interface.UiBuilder.OpenMainUi += Open;
+            Interface.UiBuilder.OpenConfigUi += Open;
+            Log.Information("UndercutKing native UI initialization completed");
+        }, token);
     }
 
     private void Open() => QueueWindow(false);
@@ -117,7 +143,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         if (disposed || captured.CharacterId != Player.ContentId) return;
         StoreSnapshot(captured);
         if (dirty) Save();
-        dtrCounter.Update(); // commit before the game returns to RetainerList
+        dtrCounter?.Update(); // commit before the game returns to RetainerList
     }
 
     internal void Refresh()
@@ -138,13 +164,13 @@ public sealed class Plugin : IAsyncDalamudPlugin
             if (id != characterId)
             {
                 ipc.Clear();
-                highlighter.Restore();
+                highlighter?.Restore();
                 Reader.Reset();
                 Active = null;
                 BagItems = new HashSet<uint>();
                 characterId = id;
             }
-            if (id == 0) { ipc.Clear(); Active = null; Prices.Watch([], false); dtrCounter.Update(); return; }
+            if (id == 0) { ipc.Clear(); Active = null; Prices.Watch([], false); dtrCounter?.Update(); return; }
             var owners = Reader.Owners();
             Prices.SetOwners(owners.Select(x => x.Id).Concat(Config.Retainers.Where(x => x.CharacterId == id).Select(x => x.RetainerId)),
                 owners.Select(x => x.Name).Concat(Config.Retainers.Where(x => x.CharacterId == id).Select(x => x.Name)));
@@ -166,7 +192,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 Save();
                 nextSave = DateTimeOffset.UtcNow.AddSeconds(5);
             }
-            dtrCounter.Update();
+            dtrCounter?.Update();
         }
         catch (Exception ex)
         {
@@ -181,6 +207,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     public async ValueTask DisposeAsync()
     {
         disposed = true;
+        await nativeUiStartup.DisposeAsync();
         await Framework.Run(() =>
         {
             Framework.Update -= Tick;
@@ -189,18 +216,22 @@ public sealed class Plugin : IAsyncDalamudPlugin
             backgroundFrameLimiter.Dispose();
             marketSearchRecovery.Dispose();
             MarketBoard.OfferingsReceived -= Receive;
-            dtrCounter.Dispose();
-            bagOverlay.Dispose();
-            highlighter.Dispose();
+            dtrCounter?.Dispose();
+            bagOverlay?.Dispose();
+            highlighter?.Dispose();
             Reader.Dispose();
             Prices.Dispose();
-            Interface.UiBuilder.OpenMainUi -= Open;
-            Interface.UiBuilder.OpenConfigUi -= Open;
-            Commands.RemoveHandler("/undercutking");
-            Commands.RemoveHandler("/uking");
+            if (nativeCallbacksRegistered)
+            {
+                Interface.UiBuilder.OpenMainUi -= Open;
+                Interface.UiBuilder.OpenConfigUi -= Open;
+                Commands.RemoveHandler("/undercutking");
+                Commands.RemoveHandler("/uking");
+                nativeCallbacksRegistered = false;
+            }
             Save();
         });
         if (main != null) await main.DisposeAsync();
-        if (nativeUiReady) await KamiToolKitLibrary.DisposeAsync();
+        if (nativeUiStarted) await KamiToolKitLibrary.DisposeAsync();
     }
 }
