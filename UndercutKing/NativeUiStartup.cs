@@ -24,13 +24,14 @@ internal sealed class NativeUiStartup(
         {
             if (started || stopping) return;
             started = true;
-            completion = RunAsync(waitForDailyRoutines, loadCancellation);
+            // Task.Run selects the default scheduler even when LoadAsync is called
+            // from the game synchronization context. Task.Yield would retain it.
+            completion = Task.Run(() => RunAsync(waitForDailyRoutines, loadCancellation));
         }
     }
 
     private async Task RunAsync(bool waitForDailyRoutines, CancellationToken loadCancellation)
     {
-        await Task.Yield();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token, loadCancellation);
         var token = linked.Token;
         try
@@ -41,7 +42,7 @@ internal sealed class NativeUiStartup(
                 var start = clock.GetTimestamp();
                 while (true)
                 {
-                    var ready = await isDailyRoutinesLoaded(token);
+                    var ready = await isDailyRoutinesLoaded(token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     if (ready)
                     {
@@ -55,7 +56,7 @@ internal sealed class NativeUiStartup(
                         break;
                     }
                     await Task.Delay(remaining < TimeSpan.FromMilliseconds(250)
-                        ? remaining : TimeSpan.FromMilliseconds(250), clock, token);
+                        ? remaining : TimeSpan.FromMilliseconds(250), clock, token).ConfigureAwait(false);
                 }
             }
             else
@@ -63,7 +64,7 @@ internal sealed class NativeUiStartup(
                 released("non-boot load");
             }
             token.ThrowIfCancellationRequested();
-            await initialize(token);
+            await initialize(token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) { failed(ex); }

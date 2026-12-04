@@ -60,7 +60,9 @@ public static class KamiToolKitLibrary
         PluginInterface       = pluginInterface;
 
         // Inject non-Experimental Properties
-        PluginInterface.Create<Services>();
+        if (await PluginInterface.CreateAsync<Services>().ConfigureAwait(false) is null)
+            throw new InvalidOperationException("KamiToolKit service resolution failed.");
+        cancellationToken.ThrowIfCancellationRequested();
         IGameInteropProvider.Get().InitializeFromAttributes(Experimental);
 
         AtkUnitManagerFunctions.Initialize();
@@ -73,7 +75,7 @@ public static class KamiToolKitLibrary
 
         IPluginLog.Get().Info($"KamiToolKit initialized for {PluginInterface.InternalName} Default SubTitle: '{defaultWindowSubtitle}'");
 
-        AddonConfigFile = await LoadAddonConfigFileAsync();
+        AddonConfigFile = await LoadAddonConfigFileAsync().ConfigureAwait(false);
 
         await IFramework.Get().Run(() =>
         {

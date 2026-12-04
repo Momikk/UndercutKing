@@ -84,6 +84,48 @@ internal static class NativeUiStartupRegression
         await manual.Completion.WaitAsync(TimeSpan.FromSeconds(5));
         Check(manualCalls == 1 && reason == "non-boot load" && failures == 0,
             "Manual enable bypasses optional DR readiness");
+        var gameContext = new UnpumpedGameContext();
+        var serviceRequested = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var services = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var registered = false;
+        var onDefaultScheduler = false;
+        await using var background = new NativeUiStartup(_ => Task.FromResult(true), async token =>
+        {
+            onDefaultScheduler = SynchronizationContext.Current == null && TaskScheduler.Current == TaskScheduler.Default;
+            serviceRequested.TrySetResult();
+            await services.Task.ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            registered = true;
+        }, _ => { }, _ => failures++);
+        var previousContext = SynchronizationContext.Current;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(gameContext);
+            background.Start(false, default);
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(previousContext); }
+        await serviceRequested.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Check(!background.Completion.IsCompleted && !registered,
+            "Pending service resolution yields without blocking the caller's game context");
+        services.SetResult();
+        await background.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        Check(registered && onDefaultScheduler && gameContext.Posts == 0 && failures == 0,
+            "Toolkit worker escapes an unpumped game context on manual enable");
+
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "vendor", "KamiToolKit", "KamiToolKitLibrary.cs")))
+            root = root.Parent;
+        if (root == null) throw new Exception("Cannot locate source for native thread-boundary checks");
+        var toolkit = File.ReadAllText(Path.Combine(root.FullName, "vendor", "KamiToolKit", "KamiToolKitLibrary.cs"));
+        Check(toolkit.Contains("await PluginInterface.CreateAsync<Services>().ConfigureAwait(false)") &&
+            !toolkit.Contains("PluginInterface.Create<Services>()"),
+            "Toolkit resolves services asynchronously without the framework's synchronous Wait wrapper");
+        var plugin = File.ReadAllText(Path.Combine(root.FullName, "UndercutKing", "Plugin.cs"));
+        var initialization = plugin[plugin.IndexOf("private async Task InitializeNativeUiAsync", StringComparison.Ordinal)..
+            plugin.IndexOf("private void Open()", StringComparison.Ordinal)];
+        Check(initialization.IndexOf("KamiToolKitLibrary.InitializeAsync", StringComparison.Ordinal) <
+            initialization.IndexOf("Framework.Run", StringComparison.Ordinal),
+            "Whole-toolkit initialization precedes framework dispatch of native window registration");
         Console.WriteLine($"PASS: {checks} deferred native UI startup, timeout and unload scenarios");
     }
 
@@ -93,5 +135,11 @@ internal static class NativeUiStartupRegression
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
         public override long GetTimestamp() => ticks;
         internal void Advance(TimeSpan elapsed) => ticks += elapsed.Ticks;
+    }
+
+    private sealed class UnpumpedGameContext : SynchronizationContext
+    {
+        internal int Posts;
+        public override void Post(SendOrPostCallback callback, object? state) => Interlocked.Increment(ref Posts);
     }
 }

@@ -89,13 +89,12 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     private async Task InitializeNativeUiAsync(CancellationToken token)
     {
-        await Framework.Run(async () =>
-        {
-            token.ThrowIfCancellationRequested();
-            if (disposed) return;
-            nativeUiStarted = true;
-            await KamiToolKitLibrary.InitializeAsync(Interface, cancellationToken: token);
-        }, token);
+        token.ThrowIfCancellationRequested();
+        if (disposed) return;
+        nativeUiStarted = true;
+        // The startup worker runs on the default scheduler. Service resolution
+        // must finish asynchronously before native operations enter the game thread.
+        await KamiToolKitLibrary.InitializeAsync(Interface, cancellationToken: token).ConfigureAwait(false);
         await Framework.Run(() =>
         {
             token.ThrowIfCancellationRequested();

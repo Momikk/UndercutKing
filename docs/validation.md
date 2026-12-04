@@ -200,3 +200,11 @@ Release 构建：0 警告、0 错误。10 项价格判断回归场景通过，�
 Release 构建和打包通过，0 错误，2 项 NU1900 警告来自 NuGet 漏洞信息服务无法连接。完整价格与库存等回归通过。新增 9 项延后初始化检查覆盖 DR 已就绪、重复启动、缺失/禁用/失败的虚拟 60 秒超时、等待及初始化过程中卸载、加载取消和手动启用绕过等待；7 项原生组件生命周期检查通过。未在游戏内执行操作，真实冷启动并发兼容性、实际 60 秒计时和手动启用需由协调会话验收。
 
 最终版本仅 PluginLoadReason.Boot 执行 DR 等待。Highlighter 的 PostDraw/PreFinalize、BagOverlay.Draw、DTR 及设置入口均在放行并完成 KamiToolKit 后注册。NativeReader 的 SelectString 生命周期保留为基础雇员采集，与 KamiToolKit 的 FireCallback 注册分别归属不同用途。
+
+## 0.1.2.3 — 2026-12-04
+
+用户报告 0.1.2.2 热更新和冷启动均可能冻结，日志停在界面初始化附近。没有动态线程栈。静态核对发现整段 Toolkit 初始化在 Framework.Run 中执行，而公开 PluginInterface.Create<T> 使用 t.Wait 等待 CreateAsync，存在框架线程自锁路径。此版保留 DR 冷启最多 60 秒等待、非 Boot 直接初始化及显示门控，使用 Task.Run/default scheduler 启动 worker，Toolkit 使用 CreateAsync<Services>().ConfigureAwait(false)。仅原生关闭回调和窗口/显示注册调度到框架线程。
+
+13 项启动检查通过，包含不泵消息同步上下文下的异步服务调度、源代码线程边界、既有等待/超时/取消检查。7 项原生 UI 生命周期及完整价格库存等回归通过。Release 构建和打包 0 错误，4 项 NU1900 是 NuGet 漏洞服务连接失败。正式 ZIP 的版本、双语 Changelog 及程序集与本地 Release 输出一致，覆盖未发布的纯回退草案 ZIP。未启动或操作游戏，真实冷启动、热更新与冻结是否消除需后续验收。
+
+参考 https://github.com/Dalamud-DailyRoutines/Dalamud/blob/master/Dalamud/Plugin/DalamudPluginInterface.cs 的 Create/CreateAsync 实现。

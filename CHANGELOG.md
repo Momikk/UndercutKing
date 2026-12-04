@@ -4,6 +4,10 @@
 
 This document records changes in published versions. The plugin is an early test release. See the [validation record](docs/validation.md) for build and regression results; in-game appearance and interactions still require validation.
 
+## 0.1.2.3 — 2026-12-04
+
+- Fix a possible game freeze during UI initialization while retaining the DR wait at boot.
+
 ## 0.1.2.2 — 2026-12-04
 
 - At boot, wait up to 60 seconds for Daily Routines before enabling native UI and highlights. Manual enable initializes immediately.
