@@ -4,6 +4,10 @@
 
 This document records changes in published versions. The plugin is an early test release. See the [validation record](docs/validation.md) for build and regression results; in-game appearance and interactions still require validation.
 
+## 0.1.2.4 — 2026-12-04
+
+- At boot, wait for DR to load and register /pdr before enabling UI, with a 60-second fallback.
+
 ## 0.1.2.3 — 2026-12-04
 
 - Fix a possible game freeze during UI initialization while retaining the DR wait at boot.

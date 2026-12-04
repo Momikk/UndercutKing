@@ -73,8 +73,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
         Framework.Update += Tick;
         backgroundFrameLimiter = new(Config);
         nativeUiStartup = new(
-            token => Framework.Run(() => Interface.InstalledPlugins.Any(p =>
-                p.InternalName == "DailyRoutines" && p.IsLoaded), token),
+            token => Framework.Run(() => NativeUiStartup.IsReady(
+                Interface.InstalledPlugins.Any(p => p.InternalName == "DailyRoutines" && p.IsLoaded),
+                Commands.Commands.Keys), token),
             InitializeNativeUiAsync,
             reason => Log.Information("UndercutKing native UI startup released: {Reason}", reason),
             ex => Log.Error(ex, "UndercutKing deferred native UI initialization failed"));

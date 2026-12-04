@@ -208,3 +208,9 @@ Release 构建和打包通过，0 错误，2 项 NU1900 警告来自 NuGet 漏�
 13 项启动检查通过，包含不泵消息同步上下文下的异步服务调度、源代码线程边界、既有等待/超时/取消检查。7 项原生 UI 生命周期及完整价格库存等回归通过。Release 构建和打包 0 错误，4 项 NU1900 是 NuGet 漏洞服务连接失败。正式 ZIP 的版本、双语 Changelog 及程序集与本地 Release 输出一致，覆盖未发布的纯回退草案 ZIP。未启动或操作游戏，真实冷启动、热更新与冻结是否消除需后续验收。
 
 参考 https://github.com/Dalamud-DailyRoutines/Dalamud/blob/master/Dalamud/Plugin/DalamudPluginInterface.cs 的 Create/CreateAsync 实现。
+
+## 0.1.2.4 — 2026-12-04
+
+冷启动提前放行要求公开 InstalledPlugins 中 DailyRoutines.IsLoaded 与公开 Commands.Keys 中精确 /pdr 同时存在，使用 Ordinal 精确比较，仅短只读检查调度到框架线程。最终等待上限 60 秒，单调计时到期后独立初始化。冷启动入口已取消时不启动；入口未取消时延后任务仅由插件生命周期控制，避免 LocalPlugin 默认 60 秒超时 token 在 LoadAsync 返回后误取消任务。手动启用仍保留调用方取消行为。保留后台 Toolkit/CreateAsync 及显示门控。
+
+Release 构建打包通过，0 错误，2 项 NU1900 来自 NuGet 漏洞信息服务连接失败。22 项启动检查、7 项原生 UI 生命周期与完整既有回归通过。新增检查覆盖仅 IsLoaded、仅 /pdr、子串/大小写、50 秒延迟就绪、60 秒边界、启动后加载 token 取消、卸载及手动取消。未运行或修改游戏，最终 0.1.2.4 的真实启动放行仍待协调会话验收。

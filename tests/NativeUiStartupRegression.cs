@@ -10,6 +10,11 @@ internal static class NativeUiStartupRegression
             checks++;
             if (!condition) throw new Exception(name);
         }
+        Check(!NativeUiStartup.IsReady(true, []), "IsLoaded without /pdr cannot release startup");
+        Check(!NativeUiStartup.IsReady(false, ["/pdr"]), "A command without loaded DR cannot release startup");
+        Check(!NativeUiStartup.IsReady(true, ["/pdr_extra", "/pdr config"]), "Command substrings cannot release startup");
+        Check(!NativeUiStartup.IsReady(true, ["/PDR"]), "The command key must match exactly, including case");
+        Check(NativeUiStartup.IsReady(true, ["/uking", "/pdr"]), "Loaded DR with exact /pdr is ready");
         var calls = 0;
         var failures = 0;
         var reason = "";
@@ -22,7 +27,7 @@ internal static class NativeUiStartupRegression
             ready.Start(true, default);
             ready.Start(true, default);
             await ready.Completion.WaitAsync(TimeSpan.FromSeconds(5));
-            Check(calls == 1 && reason == "DailyRoutines is loaded", "Loaded DR releases initialization exactly once");
+            Check(calls == 1 && reason == "DailyRoutines is loaded and /pdr is registered", "Loaded DR releases initialization exactly once");
         }
         foreach (var state in new[] { "missing", "disabled", "failed" })
         {
@@ -35,7 +40,57 @@ internal static class NativeUiStartupRegression
             }, _ => { initialized = true; return Task.CompletedTask; }, value => reason = value, _ => failures++, clock);
             timeout.Start(true, default);
             await timeout.Completion.WaitAsync(TimeSpan.FromSeconds(5));
-            Check(initialized && reason == "DailyRoutines wait reached 60 seconds", $"{state} DR allows independent startup after timeout");
+            Check(initialized && reason == "DailyRoutines /pdr wait reached 60 seconds", $"{state} DR allows independent startup after timeout");
+        }
+
+        using var bootLoadTimeout = new CancellationTokenSource();
+        var lateClock = new TestClock();
+        var polls = 0;
+        var lateInitialized = false;
+        await using (var late = new NativeUiStartup(token =>
+        {
+            polls++;
+            if (polls == 1)
+            {
+                lateClock.Advance(TimeSpan.FromSeconds(30));
+                bootLoadTimeout.Cancel();
+                return Task.FromResult(NativeUiStartup.IsReady(true, []));
+            }
+            lateClock.Advance(TimeSpan.FromSeconds(20));
+            return Task.FromResult(NativeUiStartup.IsReady(true, ["/pdr"]));
+        }, token => { lateInitialized = !token.IsCancellationRequested; return Task.CompletedTask; },
+            value => reason = value, _ => failures++, lateClock))
+        {
+            late.Start(true, bootLoadTimeout.Token);
+            await late.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(polls == 2 && lateInitialized && reason == "DailyRoutines is loaded and /pdr is registered",
+                "Delayed registration survives a loader token cancelled after Start");
+        }
+        var boundaryClock = new TestClock();
+        polls = 0;
+        await using (var boundary = new NativeUiStartup(_ =>
+        {
+            polls++;
+            boundaryClock.Advance(TimeSpan.FromSeconds(30));
+            return Task.FromResult(NativeUiStartup.IsReady(true, []));
+        }, _ => Task.CompletedTask, value => reason = value, _ => failures++, boundaryClock))
+        {
+            boundary.Start(true, default);
+            await boundary.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(polls == 2 && reason == "DailyRoutines /pdr wait reached 60 seconds",
+                "IsLoaded alone does not release startup before the exact 60-second timeout");
+        }
+        var edgeClock = new TestClock();
+        await using (var edge = new NativeUiStartup(_ =>
+        {
+            edgeClock.Advance(TimeSpan.FromSeconds(60));
+            return Task.FromResult(NativeUiStartup.IsReady(true, ["/pdr"]));
+        }, _ => Task.CompletedTask, value => reason = value, _ => failures++, edgeClock))
+        {
+            edge.Start(true, default);
+            await edge.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(reason == "DailyRoutines is loaded and /pdr is registered",
+                "Readiness observed at the timeout boundary initializes immediately");
         }
 
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -77,6 +132,23 @@ internal static class NativeUiStartupRegression
         cancelled.Start(true, cancellation.Token);
         await cancelled.Completion.WaitAsync(TimeSpan.FromSeconds(5));
         Check(failures == 0, "Expected startup cancellation is handled without an error or unobserved task");
+        using var manualCancellation = new CancellationTokenSource();
+        var manualEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var manualContinued = false;
+        await using (var manualPending = new NativeUiStartup(_ => throw new Exception("Manual must skip readiness"),
+            async token =>
+            {
+                manualEntered.TrySetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+                manualContinued = true;
+            }, _ => { }, _ => failures++))
+        {
+            manualPending.Start(false, manualCancellation.Token);
+            await manualEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            manualCancellation.Cancel();
+            await manualPending.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+            Check(!manualContinued, "Manual enable retains the caller's cancellation token");
+        }
         var manualCalls = 0;
         await using var manual = new NativeUiStartup(_ => throw new Exception("Manual enable must not wait for DR"),
             _ => { manualCalls++; return Task.CompletedTask; }, value => reason = value, _ => failures++);

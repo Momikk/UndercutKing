@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.2.3</Version>
+    <Version>0.1.2.4</Version>
     <Author>Momikk</Author>
     <Name>压价之王 UndercutKing</Name>
     <Punchline>高亮被压价的雇员物品，改价后及时更新。</Punchline>
@@ -9,8 +9,8 @@
     <IconUrl>https://raw.githubusercontent.com/Momikk/UndercutKing/main/images/icon.png</IconUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <Tags>market;retainer;undercut</Tags>
-    <Changelog>- 修复界面初始化可能导致游戏卡住的问题，保留冷启动等待 DR 的机制。
-- Fix a possible game freeze during UI initialization while retaining the DR wait at boot.</Changelog>
+    <Changelog>- 冷启动等待 DR 已加载且注册 /pdr 后再启用界面，最长等待 60 秒。
+- At boot, wait for DR to load and register /pdr before enabling UI, with a 60-second fallback.</Changelog>
     <Nullable>enable</Nullable>
     <CanUnloadAsync>true</CanUnloadAsync>
     <ImplicitUsings>enable</ImplicitUsings>

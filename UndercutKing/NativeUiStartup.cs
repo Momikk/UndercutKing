@@ -2,7 +2,7 @@ namespace UndercutKing;
 
 // The load entry point returns before this worker waits for optional peers.
 internal sealed class NativeUiStartup(
-    Func<CancellationToken, Task<bool>> isDailyRoutinesLoaded,
+    Func<CancellationToken, Task<bool>> isDailyRoutinesReady,
     Func<CancellationToken, Task> initialize,
     Action<string> released,
     Action<Exception> failed,
@@ -18,15 +18,22 @@ internal sealed class NativeUiStartup(
 
     internal Task Completion { get { lock (gate) return completion; } }
 
+    internal static bool IsReady(bool loaded, IEnumerable<string> commands) =>
+        loaded && commands.Contains("/pdr", StringComparer.Ordinal);
+
     internal void Start(bool waitForDailyRoutines, CancellationToken loadCancellation)
     {
         lock (gate)
         {
             if (started || stopping) return;
             started = true;
+            // A boot load token can expire after LoadAsync has returned. Respect
+            // cancellation already requested at entry, then own the deferred lifetime.
+            var workerCancellation = waitForDailyRoutines && !loadCancellation.IsCancellationRequested
+                ? CancellationToken.None : loadCancellation;
             // Task.Run selects the default scheduler even when LoadAsync is called
             // from the game synchronization context. Task.Yield would retain it.
-            completion = Task.Run(() => RunAsync(waitForDailyRoutines, loadCancellation));
+            completion = Task.Run(() => RunAsync(waitForDailyRoutines, workerCancellation));
         }
     }
 
@@ -42,17 +49,17 @@ internal sealed class NativeUiStartup(
                 var start = clock.GetTimestamp();
                 while (true)
                 {
-                    var ready = await isDailyRoutinesLoaded(token).ConfigureAwait(false);
+                    var ready = await isDailyRoutinesReady(token).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     if (ready)
                     {
-                        released("DailyRoutines is loaded");
+                        released("DailyRoutines is loaded and /pdr is registered");
                         break;
                     }
                     var remaining = MaximumWait - clock.GetElapsedTime(start);
                     if (remaining <= TimeSpan.Zero)
                     {
-                        released("DailyRoutines wait reached 60 seconds");
+                        released("DailyRoutines /pdr wait reached 60 seconds");
                         break;
                     }
                     await Task.Delay(remaining < TimeSpan.FromMilliseconds(250)
