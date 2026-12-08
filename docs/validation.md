@@ -214,3 +214,13 @@ Release 构建和打包通过，0 错误，2 项 NU1900 警告来自 NuGet 漏�
 冷启动提前放行要求公开 InstalledPlugins 中 DailyRoutines.IsLoaded 与公开 Commands.Keys 中精确 /pdr 同时存在，使用 Ordinal 精确比较，仅短只读检查调度到框架线程。最终等待上限 60 秒，单调计时到期后独立初始化。冷启动入口已取消时不启动；入口未取消时延后任务仅由插件生命周期控制，避免 LocalPlugin 默认 60 秒超时 token 在 LoadAsync 返回后误取消任务。手动启用仍保留调用方取消行为。保留后台 Toolkit/CreateAsync 及显示门控。
 
 Release 构建打包通过，0 错误，2 项 NU1900 来自 NuGet 漏洞信息服务连接失败。22 项启动检查、7 项原生 UI 生命周期与完整既有回归通过。新增检查覆盖仅 IsLoaded、仅 /pdr、子串/大小写、50 秒延迟就绪、60 秒边界、启动后加载 token 取消、卸载及手动取消。未运行或修改游戏，最终 0.1.2.4 的真实启动放行仍待协调会话验收。
+
+## 0.1.2.5 — 2026-12-08
+
+普通市场竞争报价排除明确模特挂牌。REST 仅排除 onMannequin=true，保留 null/缺失旧数据；游戏行情使用 API 15 的 OnMannequin。完整性按过滤前原始条数判断，100 条边界仍为未确认完整，游戏分包全部到齐前不发布报价。
+
+Universalis v2 批量响应逐项解析。有效结果立即发布，明确 unresolvedItems 保留旧缓存且不立即重排，缺失或格式异常项仅重试自身并保留现有全局失败退避、429 和请求合并规则。缺少 pricePerUnit/hq 显式转为单项解析错误。Unix 毫秒上传时间、原有新旧报价优先和 HQ/NQ 口径沿用既有逻辑。
+
+新增 19 项离线兼容检查通过，涵盖 REST 模特/旧数据过滤、原始 99/100 条边界、游戏分包/空响应、必需字段缺失、HTTP 200 部分返回、旧缓存保留及实际工作线程仅补查失败项和 30 秒退避。游戏网络模型使用隔离测试夹具，正式构建使用真实 API 15。完整既有回归通过，包含 429 手动请求不能绕过暂停等检查。Release 构建打包通过，0 错误、2 项 NU1900 警告来自漏洞信息服务连接失败。未操作游戏，未向 Universalis 发起行情探测；真实模特竞价和线上部分返回仍待实际市场场景确认。
+
+契约依据为 Universalis v2 的 ListingView.cs 与 CurrentlyShownMultiViewV2.cs，以及 https://docs.universalis.app/index。

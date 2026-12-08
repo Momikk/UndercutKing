@@ -101,18 +101,15 @@ internal sealed class UniversalisClient : IDisposable
                     }
                     response.EnsureSuccessStatusCode();
                     using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(lifetime.Token));
-                    var root = doc.RootElement;
-                    var received = new List<(uint Item, MarketQuote Quote)>();
-                    foreach (var item in items)
+                    var parsed = UniversalisProtocol.ParseBatch(doc.RootElement, items, ownNames, DateTimeOffset.UtcNow);
+                    foreach (var result in parsed.Received) putQuote(world, result.Item, result.Quote);
+                    if (parsed.RetryItems.Length > 0)
+                        Fail(world, parsed.RetryItems, attempt, false, null, "部分市场报价缺失或格式异常，保留已有报价并延后重试。");
+                    else
                     {
-                        var value = root;
-                        if (items.Length > 1 && (!root.TryGetProperty("items", out var values) || !values.TryGetProperty(item.ToString(), out value)))
-                            throw new InvalidDataException("批量响应缺少物品，保留已有报价");
-                        received.Add((item, UniversalisProtocol.ParseQuote(value, item, ownNames, DateTimeOffset.UtcNow)));
+                        lock (gate) queue.Succeeded();
+                        LastError = parsed.UnresolvedItems.Length > 0 ? "部分物品尚未解析，已保留原报价。" : "";
                     }
-                    foreach (var result in received) putQuote(world, result.Item, result.Quote);
-                    lock (gate) queue.Succeeded();
-                    LastError = "";
                 }
                 catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { break; }
                 catch (Exception ex) { Fail(world, items, attempt, false, null, $"市场查询失败，已延后重试：{ex.Message}"); }

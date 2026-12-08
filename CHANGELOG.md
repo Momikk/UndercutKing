@@ -4,6 +4,10 @@
 
 This document records changes in published versions. The plugin is an early test release. See the [validation record](docs/validation.md) for build and regression results; in-game appearance and interactions still require validation.
 
+## 0.1.2.5 — 2026-12-08
+
+- Exclude mannequin listings from price comparisons and retain valid quotes when part of a batch fails.
+
 ## 0.1.2.4 — 2026-12-04
 
 - At boot, wait for DR to load and register /pdr before enabling UI, with a 60-second fallback.

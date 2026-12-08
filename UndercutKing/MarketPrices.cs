@@ -74,10 +74,10 @@ internal sealed class MarketPrices : IDisposable
         expected = null;
         var items = offerings.Select(x => x.ItemId).Distinct().ToArray();
         if (items.Length != 1 || (requestItem != 0 && requestItem != items[0])) { offerings.Clear(); return; }
-        var others = offerings.Where(x => !ownedIds.Contains(x.RetainerId)).ToArray();
+        var others = offerings.Where(x => !x.OnMannequin && !ownedIds.Contains(x.RetainerId)).ToArray();
         var nq = others.Where(x => !x.IsHq).Select(x => (uint?)x.PricePerUnit).Min();
         var hq = others.Where(x => x.IsHq).Select(x => (uint?)x.PricePerUnit).Min();
-        Put(requestWorld, items[0], new(nq, hq, requestStarted, "游戏市场"));
+        Put(requestWorld, items[0], new(nq, hq, requestStarted, "游戏市场", offerings.Count < 100));
         offerings.Clear();
     }
 

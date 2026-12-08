@@ -1,4 +1,5 @@
 using UndercutKing;
+await UniversalisCompatibilityRegression.RunAsync();
 await NativeUiStartupRegression.RunAsync();
 
 if (args.Contains("--probe")) { await TransportRegression.ProbeAsync(); return; }
