@@ -1,8 +1,9 @@
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Classes;
-using KamiToolKit.Nodes;
+using KamiToolKit.Core.Primitives;
+using KamiToolKit.UI;
+using KamiToolKit.UI.Nodes;
+using KamiToolKit.UI.Nodes.Components;
 using Lumina.Data.Parsing.Uld;
 
 namespace UndercutKing;
@@ -26,17 +27,22 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
     private bool customFreshness;
     private NumericInputNode? freshnessInput;
 
-    internal void RequestOpen() { pendingOpen = !IsOpen; TickPendingOpen(); }
+    internal void RequestOpen() { pendingOpen = !IsOpen || IsClosing; TickPendingOpen(); }
     internal void TickPendingOpen()
     {
         if (!pendingOpen || IsAllocated) return;
         pendingOpen = false;
         Open();
     }
-    public override void Close() { pendingOpen = false; base.Close(); }
+    public new void Close()
+    {
+        pendingOpen = false;
+        if (IsAllocated && !IsClosing) base.Close();
+    }
 
     protected override void OnSetup(AtkUnitBase* addon, Span<AtkValue> values)
     {
+        if (WindowNode is WindowNode titleBar) titleBar.CloseButtonNode.OnClick = Close;
         var origin = ContentStartPosition;
         var size = ContentSize;
         panelWidth = size.X - 12;
@@ -54,9 +60,7 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         BuildRetainers(panels[1]);
         BuildBags(panels[2]);
         BuildPerformance(panels[3]);
-        Select(selected);
-        SyncControls();
-        RefreshStatus();
+        tabs.SelectTab(Pages[selected]);
     }
 
     private void AddOwned(NodeBase node) { owned.Add(node); AddNode(node); }
@@ -89,7 +93,7 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         {
             String = "", IsChecked = read(),
             Position = new(0, y), Size = new(26, 26), TextTooltip = hint,
-            OnClick = Apply,
+            OnChecked = Apply,
         };
         node.AttachNode(panel);
         checks.Add((node, read));
@@ -103,8 +107,8 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         text.AddEvent(AtkEventType.MouseClick, () =>
         {
             var value = !read();
-            node.IsChecked = value;
-            Apply(value); // SetChecked may already have fired OnClick; Apply is idempotent.
+            node.SetValueSilent(value);
+            Apply(value);
         });
         text.AttachNode(panel);
     }
@@ -146,7 +150,7 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
             var node = new TextNode
             {
                 String = samples[i].Label, Position = new(i * 148, y), Size = new(140, 24),
-                FontSize = 13, AlignmentType = AlignmentType.Left, UseThemeEmboss = false,
+                FontSize = 13, AlignmentType = AlignmentType.Left,
                 TextFlags = TextFlags.Edge,
             };
             node.AttachNode(panel);
@@ -252,11 +256,6 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         for (var i = 0; i < panels.Count; i++)
         {
             panels[i].IsVisible = i == selected;
-            if (tabs != null)
-            {
-                tabs.TabButtons[i].IsChecked = i == selected;
-                tabs.TabButtons[i].IsSelected = i == selected;
-            }
         }
         SyncControls();
         RefreshStatus();
@@ -271,14 +270,16 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         syncing = true;
         try
         {
-            foreach (var (node, read) in checks) if (node.IsChecked != read()) node.IsChecked = read();
+            foreach (var (node, read) in checks) if (node.IsChecked != read()) node.SetValueSilent(read());
             foreach (var (node, read, enabled) in numbers)
             {
-                if (node.Value != read()) node.Value = read();
+                if (node.Value != read()) node.SetValueSilent(read());
                 node.IsEnabled = enabled();
             }
             string[] names = ["自动识别", "浅色界面", "深色界面"];
-            foreach (var node in themes) if (node.SelectedOption != names[(int)plugin.Config.HighlightTheme]) node.SelectedOption = names[(int)plugin.Config.HighlightTheme];
+            foreach (var node in themes)
+                if (node.SelectedOption != names[(int)plugin.Config.HighlightTheme])
+                    node.SetValueSilent(names[(int)plugin.Config.HighlightTheme]);
             RefreshLegend();
         }
         finally { syncing = false; }
@@ -299,7 +300,7 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
     }
     protected override void OnUpdate(AtkUnitBase* addon)
     {
-        if (!IsOpen || Environment.TickCount64 < nextRefresh) return;
+        if (!IsOpen || IsClosing || Environment.TickCount64 < nextRefresh) return;
         nextRefresh = Environment.TickCount64 + 500;
         SyncControls();
         RefreshStatus();

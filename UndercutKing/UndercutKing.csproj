@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.2.5</Version>
+    <Version>0.1.3.0</Version>
     <Author>Momikk</Author>
     <Name>压价之王 UndercutKing</Name>
     <Punchline>高亮被压价的雇员物品，改价后及时更新。</Punchline>
@@ -9,15 +9,19 @@
     <IconUrl>https://raw.githubusercontent.com/Momikk/UndercutKing/main/images/icon.png</IconUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <Tags>market;retainer;undercut</Tags>
-    <Changelog>- 比价排除模特挂牌，修复批量查询部分失败时有效报价未更新的问题。
-- Exclude mannequin listings from price comparisons and retain valid quotes when part of a batch fails.</Changelog>
+    <Changelog>· 更新原生界面组件。
+· 改善设置窗口反复开关和插件重载时的稳定性。
+
+English
+· Update the native interface components.
+· Improve stability when reopening settings or reloading the plugin.</Changelog>
     <Nullable>enable</Nullable>
     <CanUnloadAsync>true</CanUnloadAsync>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../vendor/KamiToolKit/KamiToolKit.csproj" />
-    <Content Include="../vendor/KamiToolKit/LICENSE" Link="licenses/KamiToolKit-MIT.txt" CopyToOutputDirectory="Always" />
+    <Content Include="../vendor/KamiToolKit/LICENSE" Link="licenses/KamiToolKit-AGPL-3.0.txt" CopyToOutputDirectory="Always" />
     <PackageReference Include="MongoDB.Bson" Version="3.5.2" />
     <Content Include="../LICENSE.md" Link="LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../NOTICE.md" Link="NOTICE.md" CopyToOutputDirectory="PreserveNewest" />

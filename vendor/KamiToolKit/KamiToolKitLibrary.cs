@@ -1,14 +1,17 @@
+using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Resources;
+using System.Threading;
+using System.Threading.Tasks;
 using Dalamud.Game.Command;
 using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Classes;
+using KamiToolKit.Core.Primitives;
+using KamiToolKit.Services.AddonConfig;
 using KamiToolKit.Debug;
 using KamiToolKit.Internal.Classes;
 using Serilog.Events;
@@ -16,11 +19,16 @@ using Serilog.Events;
 namespace KamiToolKit;
 
 /// <summary>
-///     Primary entry point for KamiToolKit, contains initialization and disposal code.
+/// Primary entry point for KamiToolKit, contains initialization and disposal code.
 /// </summary>
-public static class KamiToolKitLibrary
-{
-    private const string NodeDataShareKey = "TypeMappedCustomNodes";
+public static class KamiToolKitLibrary {
+    private const string NodeDataShareKey = "UndercutKing.TypeMappedCustomNodes";
+
+    /// <summary>
+    /// Gets the <see cref="IDalamudPluginInterface"/> used for KamiToolKit.
+    /// This can be accessed anytime after <see cref="InitializeAsync"/> has been called.
+    /// </summary>
+    public static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
 
     internal static ConcurrentDictionary<nint, Type>? AllocatedNodes;
 
@@ -29,43 +37,25 @@ public static class KamiToolKitLibrary
     internal static Experimental Experimental = new();
 
     internal static ResourceManager? ResourceManager;
-    internal static CultureInfo?     CurrentCulture;
+    internal static CultureInfo? CurrentCulture;
 
     internal static AddonConfigFile? AddonConfigFile;
 
-    private static bool          debugMode;
+    private static bool debugMode;
     private static WindowSystem? debugWindowSystem;
-    private static DebugWindow?  debugWindow;
+    private static DebugWindow? debugWindow;
 
     /// <summary>
-    ///     Gets the <see cref="IDalamudPluginInterface" /> used for KamiToolKit.
-    ///     This can be accessed anytime after <see cref="InitializeAsync" /> has been called.
+    /// Main initialization method for KamiToolKit. This method is required to be invoked before any KamiToolKit features are used.
+    /// Failure to do so will not result in any direct warnings, but will result in undefined behavior.
     /// </summary>
-    public static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
-
-    /// <summary>
-    ///     Main initialization method for KamiToolKit. This method is required to be invoked before any KamiToolKit features
-    ///     are used.
-    ///     Failure to do so will not result in any direct warnings, but will result in undefined behavior.
-    /// </summary>
-    public static async Task InitializeAsync
-    (
-        IDalamudPluginInterface pluginInterface,
-        string?                 defaultWindowSubtitle = null,
-        CancellationToken       cancellationToken = default
-    )
-    {
+    public static async Task InitializeAsync(IDalamudPluginInterface pluginInterface, string? defaultWindowSubtitle = null,
+        CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         DefaultWindowSubtitle = defaultWindowSubtitle;
-        PluginInterface       = pluginInterface;
+        PluginInterface = pluginInterface;
 
-        // Inject non-Experimental Properties
-        if (await PluginInterface.CreateAsync<Services>().ConfigureAwait(false) is null)
-            throw new InvalidOperationException("KamiToolKit service resolution failed.");
-        cancellationToken.ThrowIfCancellationRequested();
         IGameInteropProvider.Get().InitializeFromAttributes(Experimental);
-
-        AtkUnitManagerFunctions.Initialize();
 
         // Create node data share
         AllocatedNodes = PluginInterface.GetOrCreateData(NodeDataShareKey, () => new ConcurrentDictionary<nint, Type>());
@@ -76,38 +66,32 @@ public static class KamiToolKitLibrary
         IPluginLog.Get().Info($"KamiToolKit initialized for {PluginInterface.InternalName} Default SubTitle: '{defaultWindowSubtitle}'");
 
         AddonConfigFile = await LoadAddonConfigFileAsync().ConfigureAwait(false);
-
-        await IFramework.Get().Run(() =>
-        {
+        cancellationToken.ThrowIfCancellationRequested();
+        await IFramework.Get().Run(() => {
             cancellationToken.ThrowIfCancellationRequested();
             NativeAddon.InitializeCloseCallback();
             RegisterDebugHelpers();
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    ///     Sets the resource manager that KTK will use to resolve enums.
+    /// Sets the resource manager that KTK will use to resolve enums.
     /// </summary>
-    public static void SetResourceManager
-    (
-        ResourceManager resourceManager
-    ) =>
+    public static void SetResourceManager(ResourceManager resourceManager) {
         ResourceManager = resourceManager;
+    }
 
     /// <summary>
-    ///     Sets the current culture that KTK will use to resolve enums.
+    /// Sets the current culture that KTK will use to resolve enums.
     /// </summary>
-    public static void SetCurrentCulture
-    (
-        CultureInfo culture
-    ) =>
+    public static void SetCurrentCulture(CultureInfo culture) {
         CurrentCulture = culture;
+    }
 
     /// <summary>
-    ///     Loads or creates AddonConfigFile, and then tries to migrate any {internalName}.addon.json files to new version.
+    /// Loads or creates AddonConfigFile, and then tries to migrate any {internalName}.addon.json files to new version.
     /// </summary>
-    private static async Task<AddonConfigFile> LoadAddonConfigFileAsync()
-    {
+    private static async Task<AddonConfigFile> LoadAddonConfigFileAsync() {
         var configFile = await AddonConfigFile.LoadAsync();
         await configFile.TryMigrateOldConfigs();
 
@@ -115,20 +99,14 @@ public static class KamiToolKitLibrary
     }
 
     [Conditional("DEBUG")]
-    private static void RegisterDebugHelpers()
-    {
+    private static void RegisterDebugHelpers() {
         debugMode = true;
 
         debugWindowSystem = new WindowSystem($"KamiToolKit - {PluginInterface.InternalName}");
 
-        ICommandManager.Get().AddHandler
-        (
-            $"/ktkdebug_{PluginInterface.InternalName}",
-            new CommandInfo(CommandHandler)
-            {
-                HelpMessage = "Plugin was built in debug mode, enabling debug command."
-            }
-        );
+        ICommandManager.Get().AddHandler($"/ktkdebug_{PluginInterface.InternalName}", new CommandInfo(CommandHandler) {
+            HelpMessage = "Plugin was built in debug mode, debug command is available.",
+        });
 
         PluginInterface.UiBuilder.Draw += debugWindowSystem.Draw;
 
@@ -136,12 +114,7 @@ public static class KamiToolKitLibrary
         debugWindowSystem.AddWindow(debugWindow);
     }
 
-    private static void CommandHandler
-    (
-        string command,
-        string arguments
-    )
-    {
+    private static void CommandHandler(string command, string arguments) {
         if (command != $"/ktkdebug_{PluginInterface.InternalName}") return;
 
         IPluginLog.Get().Debug($"Command Received, opening KTK Debug Window for {PluginInterface.InternalName}");
@@ -149,27 +122,21 @@ public static class KamiToolKitLibrary
     }
 
     /// <summary>
-    ///     Disposes KamiToolKit resources.
+    /// Disposes KamiToolKit resources.
     /// </summary>
-    public static void Dispose()
-    {
-        if (!ThreadSafety.IsMainThread)
-        {
+    public static void Dispose() {
+        if (!ThreadSafety.IsMainThread) {
             IPluginLog.Get().Error("Error, KamiToolKit tried to dispose while not on the main thread. Use DisposeAsync instead.");
             return;
         }
 
-        if (debugMode)
-        {
+        if (debugMode) {
             PluginInterface.UiBuilder.Draw -= debugWindowSystem!.Draw;
             ICommandManager.Get().RemoveHandler($"/ktkdebug_{PluginInterface.InternalName}");
             debugWindowSystem.RemoveAllWindows();
         }
 
         NativeAddon.DisposeCloseCallback();
-
-        foreach (var controller in Experimental.AddonControllers.ToArray())
-            controller.Dispose();
 
         NodeBase.WarnLeakedNodes();
         NativeAddon.WarnLeakedAddons();
@@ -181,41 +148,28 @@ public static class KamiToolKitLibrary
     }
 
     /// <summary>
-    ///     Disposes KamiToolkit resources async.
+    /// Disposes KamiToolkit resources async.
     /// </summary>
-    public static async Task DisposeAsync()
-    {
-        if (debugMode)
-        {
+    public static async Task DisposeAsync() {
+        if (AllocatedNodes is null) return;
+        if (debugMode) {
             PluginInterface.UiBuilder.Draw -= debugWindowSystem!.Draw;
             ICommandManager.Get().RemoveHandler($"/ktkdebug_{PluginInterface.InternalName}");
             debugWindowSystem.RemoveAllWindows();
         }
 
-        await IFramework.Get().Run(NativeAddon.DisposeCloseCallback);
-
-        await IFramework.Get().Run
-        (() =>
-            {
-                foreach (var controller in Experimental.AddonControllers.ToArray())
-                    controller.Dispose();
-            }
-        );
-
-        NodeBase.WarnLeakedNodes();
-        NativeAddon.WarnLeakedAddons();
-
-        try
-        {
-            await IFramework.Get().Run(() =>
-            {
-                NativeAddon.DisposeAddons();
-                NodeBase.DisposeNodes();
-            });
+        var framework = IFramework.Get();
+        try {
+            await framework.Run(() => {
+                NativeAddon.DisposeCloseCallback();
+                NodeBase.WarnLeakedNodes();
+                NativeAddon.WarnLeakedAddons();
+            }).ConfigureAwait(false);
+            await NativeAddon.DisposeAddonsAsync().ConfigureAwait(false);
+            await NodeBase.DisposeNodesAsync().ConfigureAwait(false);
         }
-        finally
-        {
-            await IFramework.Get().Run(NodeBase.RestoreAllNodeVirtualTables);
+        finally {
+            AllocatedNodes = null;
             PluginInterface.RelinquishData(NodeDataShareKey);
         }
     }

@@ -6,7 +6,7 @@
 
 <p align="center">A Dalamud plugin that helps you spot undercut retainer listings in FFXIV.</p>
 
-<p align="center"><strong>Current version: 0.1.2.5</strong></p>
+<p align="center"><strong>Current version: 0.1.3.0</strong></p>
 
 <p align="center">
   <a href="CHANGELOG.md">Changelog</a> · <a href="docs/ipc.md">Plugin IPC</a> · <a href="README.md">中文 README</a>

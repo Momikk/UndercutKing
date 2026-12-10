@@ -189,9 +189,11 @@ internal static class NativeUiStartupRegression
             root = root.Parent;
         if (root == null) throw new Exception("Cannot locate source for native thread-boundary checks");
         var toolkit = File.ReadAllText(Path.Combine(root.FullName, "vendor", "KamiToolKit", "KamiToolKitLibrary.cs"));
-        Check(toolkit.Contains("await PluginInterface.CreateAsync<Services>().ConfigureAwait(false)") &&
+        Check(toolkit.Contains("PluginInterface = pluginInterface;") &&
+            toolkit.Contains("await LoadAddonConfigFileAsync().ConfigureAwait(false)") &&
+            toolkit.Contains("await IFramework.Get().Run(") &&
             !toolkit.Contains("PluginInterface.Create<Services>()"),
-            "Toolkit resolves services asynchronously without the framework's synchronous Wait wrapper");
+            "Toolkit prepares public services and configuration without a synchronous service wait");
         var plugin = File.ReadAllText(Path.Combine(root.FullName, "UndercutKing", "Plugin.cs"));
         var initialization = plugin[plugin.IndexOf("private async Task InitializeNativeUiAsync", StringComparison.Ordinal)..
             plugin.IndexOf("private void Open()", StringComparison.Ordinal)];

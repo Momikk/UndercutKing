@@ -93,8 +93,8 @@ public sealed class Plugin : IAsyncDalamudPlugin
         token.ThrowIfCancellationRequested();
         if (disposed) return;
         nativeUiStarted = true;
-        // The startup worker runs on the default scheduler. Service resolution
-        // must finish asynchronously before native operations enter the game thread.
+        // The startup worker prepares the toolkit off the game thread. The toolkit
+        // schedules its native close callback separately.
         await KamiToolKitLibrary.InitializeAsync(Interface, cancellationToken: token).ConfigureAwait(false);
         await Framework.Run(() =>
         {
@@ -122,7 +122,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     private void QueueWindow(bool toggle) => _ = Framework.Run(() =>
     {
         if (disposed || main == null) return;
-        if (toggle && main.IsOpen) main.Close(); else main.RequestOpen();
+        if (toggle && main.IsOpen && !main.IsClosing) main.Close(); else main.RequestOpen();
     });
     private void Receive(IMarketBoardCurrentOfferings offerings) => Prices.Receive(offerings);
     internal HighlightStatus Status(RetainerSnapshot snapshot, Listing listing) => PriceRules.Evaluate(listing,
@@ -216,9 +216,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
             backgroundFrameLimiter.Dispose();
             marketSearchRecovery.Dispose();
             MarketBoard.OfferingsReceived -= Receive;
-            dtrCounter?.Dispose();
-            bagOverlay?.Dispose();
             highlighter?.Dispose();
+            bagOverlay?.Dispose();
+            dtrCounter?.Dispose();
             Reader.Dispose();
             Prices.Dispose();
             if (nativeCallbacksRegistered)
@@ -230,8 +230,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
                 nativeCallbacksRegistered = false;
             }
             Save();
+            main?.Close();
         });
-        if (main != null) await main.DisposeAsync();
-        if (nativeUiStarted) await KamiToolKitLibrary.DisposeAsync();
+        if (main != null) await main.DisposeAsync().ConfigureAwait(false);
+        if (nativeUiStarted) await KamiToolKitLibrary.DisposeAsync().ConfigureAwait(false);
     }
 }

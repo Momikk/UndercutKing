@@ -2,6 +2,16 @@
 
 [中文 README](README.md) · [English README](README.en.md) · [验证记录](docs/validation.md)
 
+## 0.1.3.0 — 2026-12-10
+
+· 更新原生界面组件。<br>
+· 改善设置窗口反复开关和插件重载时的稳定性。
+
+### English
+
+· Update the native interface components.<br>
+· Improve stability when reopening settings or reloading the plugin.
+
 ## 0.1.2.5 — 2026-12-08
 
 · 比价时跳过模特挂牌。<br>

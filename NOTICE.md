@@ -33,3 +33,5 @@
 2026-12-04，0.1.2.2：Momikk 为本插件的 KamiToolKit 源码副本增加可选 CancellationToken 参数，在异步配置读取后的关闭窗口回调注册前检查取消，并将调试回调注册放到同一框架线程操作内。用于等待 DR 期间卸载和部分初始化清理，沿用原 MIT 许可。
 
 2026-12-04，0.1.2.3：Momikk 将本插件 KamiToolKit 副本的服务解析改为公开 CreateAsync<Services> 异步调用，配置读取使用 ConfigureAwait(false)，保留原生回调的框架线程调度与取消检查。沿用 MIT 许可。
+
+2026-12-10，0.1.3.0：原生界面组件改用 MidoriKami 的 [KamiToolKit 3.0.46 源码](https://github.com/MidoriKami/KamiToolKit/tree/282fd169e444337a252e20e77dc54649165d866a)，使用 GNU AGPL v3。移植以套装之王 0.1.3.0 的国服 API 15 适配为基础，保留压价之王自己的程序集、节点数据键和设置界面。完整许可随安装包分发，旧版 MIT 快照的来源及许可仍可从对应版本的源码与安装包查阅。[迁移记录](docs/kamitoolkit-migration.md) · [第三方软件许可](THIRD-PARTY-LICENSES.md)

@@ -1,12 +1,10 @@
 # KamiToolKit
 
-Native UI components by MidoriKami, Copyright (c) 2024 MidoriKami, distributed under MIT.
+UndercutKing 0.1.3.0 bundles [MidoriKami’s KamiToolKit 3.0.46 source](https://github.com/MidoriKami/KamiToolKit/tree/282fd169e444337a252e20e77dc54649165d866a) under GNU AGPL v3. The full [upstream license](vendor/KamiToolKit/LICENSE) ships as `licenses/KamiToolKit-AGPL-3.0.txt`. The corresponding source and local changes are in this repository. UndercutKing's own source remains AGPL-3.0-or-later.
 
-Source: https://github.com/Dalamud-DailyRoutines/KamiToolKit at e6f316bcb06da25020f2d300345b339789fa7efb; original project: https://github.com/MidoriKami/KamiToolKit.
+The library builds from source against the CN Dalamud API 15 SDK as `UndercutKing.KamiToolKit` and uses the independent `UndercutKing.TypeMappedCustomNodes` key. The CN adaptation is based on the Toolkit tree in SuitKing 0.1.3.0. The settings window and price-list composition are implemented by Momikk for UndercutKing. See the [migration notes](docs/kamitoolkit-migration.md) for local changes and the older patches they replace.
 
-Vendored from Momikk/SuitKing's API 15 source snapshot (a9ca2102fdc25b26c9c9bc2f923f571bdc2a38e8). Retains its nullable annotations/build compatibility, native color-theme support, and closed-window title lifecycle fix. UndercutKing renames the assembly to UndercutKing.KamiToolKit and runs remaining asynchronous native-node cleanup on the framework thread. No SuitKing equipment workflows are included. The settings window and price-list composition are implemented by Momikk for UndercutKing.
-
-The full copyright and MIT license are preserved in [vendor/KamiToolKit/LICENSE](vendor/KamiToolKit/LICENSE) and distributed as licenses/KamiToolKit-MIT.txt. UndercutKing remains AGPL-3.0-or-later.
+Releases 0.1.0.16 through 0.1.2.5 used the MIT-licensed [Dalamud-DailyRoutines snapshot](https://github.com/Dalamud-DailyRoutines/KamiToolKit/tree/e6f316bcb06da25020f2d300345b339789fa7efb) via [Momikk/SuitKing's API 15 snapshot](https://github.com/Momikk/SuitKing/tree/a9ca2102fdc25b26c9c9bc2f923f571bdc2a38e8/vendor/KamiToolKit). The original copyright, Copyright (c) 2024 MidoriKami, and the MIT license are preserved in [UndercutKing's historical source](https://github.com/Momikk/UndercutKing/blob/fe13ce31bc0c91d985dbcd0fe81f4c2085f43ee8/vendor/KamiToolKit/LICENSE) and in those ZIPs as `licenses/KamiToolKit-MIT.txt`.
 
 # MongoDB.Bson 3.5.2
 

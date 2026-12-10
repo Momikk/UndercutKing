@@ -6,7 +6,7 @@
 
 <p align="center">用于查看 FFXIV 雇员商品压价情况的 Dalamud 插件。</p>
 
-<p align="center"><strong>当前版本：0.1.2.5</strong></p>
+<p align="center"><strong>当前版本：0.1.3.0</strong></p>
 
 <p align="center">
   <a href="CHANGELOG.md">查看更新记录</a> · <a href="docs/ipc.md">插件联动 IPC</a> · <a href="README.en.md">English README</a>

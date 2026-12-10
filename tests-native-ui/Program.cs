@@ -1,68 +1,111 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Runtime.Loader;
-using KamiToolKit.BaseTypes;
-using KamiToolKit.Nodes;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Primitives;
+using KamiToolKit.UI.Nodes.Components;
 
 AssemblyLoadContext.Default.Resolving += (_, name) =>
 {
-    var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "XIVLauncherCN", "addon", "Hooks", "dev", name.Name + ".dll");
-    return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null;
+    var dalamudHome = Environment.GetEnvironmentVariable("DALAMUD_HOME");
+    var data = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    foreach (var directory in new[] { dalamudHome, Path.Combine(data, "XIVLauncherCN", "addon", "Hooks", "dev"),
+                 Path.Combine(data, "XIVLauncher", "addon", "Hooks", "dev") })
+    {
+        if (string.IsNullOrWhiteSpace(directory)) continue;
+        var path = Path.Combine(directory, name.Name + ".dll");
+        if (File.Exists(path)) return AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
+    }
+    return null;
 };
-Run();
+
+RunTitles();
+SettingsWindowTests.Run();
+await NativeReleaseTests.RunAsync();
 
 [MethodImpl(MethodImplOptions.NoInlining)]
-static unsafe void Run()
+static unsafe void RunTitles()
 {
-    // Only owned test memory is accessed: no game node allocation or invocation.
-    var labelMemory = (AtkTextNode*)NativeMemory.AllocZeroed((nuint)sizeof(AtkTextNode));
-    try
-    {
-        var label = (TextNode)RuntimeHelpers.GetUninitializedObject(typeof(TextNode));
-        typeof(NodeBase<AtkTextNode>).GetProperty("Node")!.SetValue(label, Pointer.Box(labelMemory, typeof(AtkTextNode*)));
-        var checkbox = (CheckboxNode)RuntimeHelpers.GetUninitializedObject(typeof(CheckboxNode));
-        typeof(CheckboxNode).GetField("<Label>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(checkbox, label);
-        labelMemory->TextFlags = TextFlags.Ellipsis;
-        Check(checkbox.DisableAutoResize, "Fixed-width checkbox labels use the full assigned width rather than their initial short width");
-        labelMemory->TextFlags = TextFlags.AutoAdjustNodeSize;
-        Check(!checkbox.DisableAutoResize, "Auto-sized checkbox labels still report automatic sizing");
-    }
-    finally { NativeMemory.Free(labelMemory); }
-    Check(typeof(NativeAddon).Assembly.GetName().Name == "UndercutKing.KamiToolKit", "Native UI dependency is isolated from other plugins");
     const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+    Check.That(typeof(NativeAddon).Assembly.GetName().Name == "UndercutKing.KamiToolKit",
+        "Native UI dependency remains isolated from other plugins");
     var addon = (NativeAddon)RuntimeHelpers.GetUninitializedObject(typeof(NativeAddon));
-    // Reproduce the closed window: the wrapper survives, but its children are gone.
-    var staleWindow = (WindowNode)RuntimeHelpers.GetUninitializedObject(typeof(WindowNode));
-    typeof(NativeAddon).GetField("<WindowNode>k__BackingField", flags)!.SetValue(addon, staleWindow);
-    addon.Title = "处理品质冲突";
-    addon.Subtitle = "重复打开";
-    Check(addon.Title.ToString() == "处理品质冲突" && addon.Subtitle.Value.ToString() == "重复打开",
-        "Closed addon caches titles without touching released nodes");
+    GC.SuppressFinalize(addon);
+    var setWindow = typeof(NativeAddon).GetProperty("WindowNode", flags)!;
+    var setAllocation = typeof(NativeAddon).GetProperty("InternalAddon", flags)!;
 
-    var tracking = (TrackingWindow)RuntimeHelpers.GetUninitializedObject(typeof(TrackingWindow));
-    typeof(NativeAddon).GetField("<WindowNode>k__BackingField", flags)!.SetValue(addon, tracking);
-    typeof(NativeAddon).GetProperty("InternalAddon", flags)!.SetValue(addon, Pointer.Box((AtkUnitBase*)1, typeof(AtkUnitBase*)));
-    addon.Title = "新标题";
-    addon.Subtitle = "新副标题";
-    Check(tracking.Calls == 2, "Active addon still updates title and subtitle immediately");
+    // The test wrapper overrides the title write; it never allocates or touches game nodes.
+    TrackingWindow NewWindow()
+    {
+        var window = (TrackingWindow)RuntimeHelpers.GetUninitializedObject(typeof(TrackingWindow));
+        GC.SuppressFinalize(window);
+        return window;
+    }
 
-    typeof(NativeAddon).GetField("isFinalized", flags)!.SetValue(addon, true);
+    var oldWindow = NewWindow();
+    setWindow.SetValue(addon, oldWindow);
+    addon.Title = "压价之王";
+    addon.Subtitle = "市场数据";
+    Check.That(oldWindow.Calls == 0 && addon.Title.ToString() == "压价之王"
+        && addon.Subtitle?.ToString() == "市场数据", "Unallocated windows cache both titles without touching stale nodes");
+
+    AtkUnitBase allocation = default;
+    setAllocation.SetValue(addon, Pointer.Box(&allocation, typeof(AtkUnitBase*)));
+    addon.Title = "当前设置";
+    addon.Subtitle = "雇员提示";
+    Check.That(oldWindow.Calls == 2, "Open windows update both titles immediately");
+
+    var closing = typeof(NativeAddon).GetProperty("IsClosing")!;
+    closing.SetValue(addon, true);
+    addon.Title = "关闭过渡";
+    addon.Subtitle = "仍分配";
+    Check.That(oldWindow.Calls == 2 && addon.Title.ToString() == "关闭过渡"
+        && addon.Subtitle?.ToString() == "仍分配", "Titles changed during close remain cached");
+
+    closing.SetValue(addon, false);
+    var finalized = typeof(NativeAddon).GetField("isFinalized", flags)!;
+    finalized.SetValue(addon, true);
     addon.Title = "下次打开";
-    addon.Subtitle = "已关闭";
-    Check(tracking.Calls == 2, "Finalized addon ignores stale nodes before destructor completes");
-    Check(addon.Title.ToString() == "下次打开" && addon.Subtitle.Value.ToString() == "已关闭",
-        "Next allocation retains titles assigned during closing");
+    addon.Subtitle = "已终结";
+    Check.That(oldWindow.Calls == 2 && addon.Title.ToString() == "下次打开"
+        && addon.Subtitle?.ToString() == "已终结", "Finalized windows cache titles until the native destructor runs");
+
+    setAllocation.SetValue(addon, Pointer.Box((AtkUnitBase*)null, typeof(AtkUnitBase*)));
+    setWindow.SetValue(addon, null);
+    addon.Title = "再次打开";
+    addon.Subtitle = "背包提示";
+    Check.That(oldWindow.Calls == 2 && addon.Title.ToString() == "再次打开"
+        && addon.Subtitle?.ToString() == "背包提示", "The released allocation is never used for a title write");
+
+    var reopened = NewWindow();
+    setWindow.SetValue(addon, reopened);
+    setAllocation.SetValue(addon, Pointer.Box(&allocation, typeof(AtkUnitBase*)));
+    finalized.SetValue(addon, false);
+    addon.Title = "再次打开";
+    addon.Subtitle = "背包提示";
+    Check.That(reopened.Calls == 2 && reopened.LastTitle == "再次打开" && reopened.LastSubtitle == "背包提示"
+        && oldWindow.Calls == 2, "Reopened windows send titles only to their own nodes");
 }
-static void Check(bool value, string message)
-{
-    if (!value) throw new Exception(message);
-    Console.WriteLine("PASS: " + message);
-}
+
 sealed class TrackingWindow : WindowNode
 {
     internal int Calls;
-    public override void SetTitle(string title, string subtitle = null) => Calls++;
+    internal string? LastTitle;
+    internal string? LastSubtitle;
+
+    public override void SetTitle(string title, string? subtitle = null)
+    {
+        Calls++;
+        LastTitle = title;
+        LastSubtitle = subtitle;
+    }
+}
+
+internal static class Check
+{
+    internal static void That(bool value, string message)
+    {
+        if (!value) throw new Exception(message);
+        Console.WriteLine("PASS: " + message);
+    }
 }
