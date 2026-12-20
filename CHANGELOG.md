@@ -2,6 +2,14 @@
 
 [中文 README](README.md) · [English README](README.en.md) · [验证记录](docs/validation.md)
 
+## 0.1.3.1 — 2026-12-20
+
+· 魔导机械修理材料不再触发同款蓝字和背包蓝框。
+
+### English
+
+· Exclude Magitek Repair Materials from blue retainer and inventory highlights.
+
 ## 0.1.3.0 — 2026-12-10
 
 · 更新原生界面组件。<br>

@@ -2,9 +2,11 @@ namespace UndercutKing;
 
 public static class BagMatchRules
 {
+    private const uint MagitekRepairMaterials = 10373;
+
     // InventoryItem.ItemId is the base ID; HQ is a separate flag and is intentionally ignored.
     public static HashSet<uint> ItemIds(IEnumerable<(uint ItemId, uint Quantity)> slots) =>
-        slots.Where(x => x.ItemId != 0 && x.Quantity > 0).Select(x => x.ItemId).ToHashSet();
+        slots.Where(x => x.ItemId != 0 && x.ItemId != MagitekRepairMaterials && x.Quantity > 0).Select(x => x.ItemId).ToHashSet();
 
     public static bool MatchesRetainer(IEnumerable<RetainerSnapshot> snapshots, ulong characterId, ulong retainerId, IReadOnlySet<uint> bagItems)
     {

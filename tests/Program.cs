@@ -134,6 +134,16 @@ Console.WriteLine($"PASS: {refreshChecks} background refresh scheduling regressi
 await TransportRegression.RunAsync();
 var bagChecks = 0;
 void BagCheck(string scenario, bool ok) { bagChecks++; if (!ok) throw new Exception(scenario); }
+var repairBags = BagMatchRules.ItemIds([(10373u, 700u), (10373u, 35u), (100u, 1u)]);
+var repair = listed with { ItemId = 10373, Quantity = 99 };
+var repairSnapshot = new RetainerSnapshot { CharacterId = 1, RetainerId = 10, Listings = [repair] };
+if (!repairBags.SetEquals([100u]) ||
+    BagMatchRules.Display(repair, HighlightStatus.Undercut, repairBags, true, true) != HighlightStatus.Undercut ||
+    BagMatchRules.Display(repair, HighlightStatus.Unknown, repairBags, true, true) != HighlightStatus.Unknown ||
+    BagMatchRules.MatchesRetainer([repairSnapshot], 1, 10, repairBags) ||
+    BagOverlayRules.Targets(repairSnapshot, 1, 10, true, true, true, repairBags).Count != 0)
+    throw new Exception("Repair materials should only trigger price alerts, never blue bag matches");
+Console.WriteLine("PASS: Magitek Repair Materials excluded from blue matching across both lists and inventory");
 var bagItems = BagMatchRules.ItemIds([(100u, 1u), (100u, 99u), (101u, 0u), (0u, 1u)]);
 BagCheck("positive nonempty bag slots only, duplicates merged", bagItems.SetEquals([100u]));
 BagCheck("NQ listing matches bag base ID", BagMatchRules.Display(listed, HighlightStatus.Normal, bagItems, true, true) == HighlightStatus.BagMatch);

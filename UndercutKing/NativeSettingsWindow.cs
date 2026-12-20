@@ -176,7 +176,7 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         Group(panel, "雇员物品标蓝", 102);
         Check(panel, "与背包相同的在售物品", 134, () => plugin.Config.BagMatchHighlight,
             value => plugin.Config.BagMatchHighlight = value,
-            "普通背包有相同物品时，在雇员出售列表和雇员总列表中标蓝；不区分 NQ/HQ。");
+            "普通背包有相同物品时，在雇员出售列表和雇员总列表中标蓝。NQ/HQ 视为同款，魔导机械修理材料除外。");
         Text(panel, "仅检查普通背包四栏，不含兵装库与鞍囊。", 174);
     }
     private void BuildRetainers(ResNode panel)

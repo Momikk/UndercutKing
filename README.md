@@ -6,7 +6,7 @@
 
 <p align="center">用于查看 FFXIV 雇员商品压价情况的 Dalamud 插件。</p>
 
-<p align="center"><strong>当前版本：0.1.3.0</strong></p>
+<p align="center"><strong>当前版本：0.1.3.1</strong></p>
 
 <p align="center">
   <a href="CHANGELOG.md">查看更新记录</a> · <a href="docs/ipc.md">插件联动 IPC</a> · <a href="README.en.md">English README</a>
@@ -16,7 +16,7 @@
 
 - 高亮被压价的雇员商品
 - 在雇员列表和信息栏显示被压价的商品数量
-- 高亮背包里与当前雇员在售商品相同的道具
+- 高亮背包里与当前雇员在售商品相同的道具（魔导机械修理材料除外）
 - 标出背包里同时存在 NQ 和 HQ 的物品
 - 自动从 Universalis 获取市场报价
 - 自动重试被限流的游戏内市场查询

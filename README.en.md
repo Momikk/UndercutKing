@@ -6,7 +6,7 @@
 
 <p align="center">A Dalamud plugin that helps you spot undercut retainer listings in FFXIV.</p>
 
-<p align="center"><strong>Current version: 0.1.3.0</strong></p>
+<p align="center"><strong>Current version: 0.1.3.1</strong></p>
 
 <p align="center">
   <a href="CHANGELOG.md">Changelog</a> · <a href="docs/ipc.md">Plugin IPC</a> · <a href="README.md">中文 README</a>
@@ -16,7 +16,7 @@
 
 - Highlight undercut retainer listings
 - Show the number of undercut listings in the retainer list and server info bar
-- Highlight inventory items that match the current retainer’s listings
+- Highlight inventory items that match the current retainer’s listings, except Magitek Repair Materials
 - Mark inventory items you have in both NQ and HQ
 - Automatically fetch market prices from Universalis
 - Automatically retry in-game market searches when rate-limited
