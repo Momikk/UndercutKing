@@ -1,5 +1,11 @@
 # 项目状态
 
+2026-12-20 · 0.1.3.1 将魔导机械修理材料（10373）排除在雇员同款蓝字和背包描框之外，保留价格提醒。Release 构建和完整离线回归通过，包括多堆修理材料、两种雇员列表、背包描框和价格状态。游戏显示待验收。
+
+[安装包](https://raw.githubusercontent.com/Momikk/UndercutKing/7db2f055f8a81a243291b62464c5e141bf0c7623/dist/UndercutKing-0.1.3.1.zip) · [清单](dist/UndercutKing-0.1.3.1.manifest.json)
+
+## 上一版本
+
 更新于 2026-12-10。版本 0.1.3.0 将原生界面依赖升级到 KamiToolKit 3.0.46，使用官方源码提交 `282fd169e444337a252e20e77dc54649165d866a`。基于套装之王已验收的迁移树，按国服 Dalamud API 15 独立构建压价之王的程序集和节点共享键。历史补丁及迁移结果见[迁移记录](docs/kamitoolkit-migration.md)。
 
 已适配关闭过程中的标题保护、旧窗口释放后重开、窗口分配释放后卸载工具库，以及设置控件静默同步。冷启动继续等待 Daily Routines 与精确的 `/pdr` 登记，最多 60 秒。Windows 游戏版本兼容性、市场报价和 IPC 沿用 0.1.2.5 的代码和契约。
