@@ -4,6 +4,7 @@ await NativeUiStartupRegression.RunAsync();
 
 if (args.Contains("--probe")) { await TransportRegression.ProbeAsync(); return; }
 FramePacerRegression.Run();
+MinimizedSceneRegression.Run();
 RetainerCaptureRegression.Run();
 MixedQualityRegression.Run();
 NonSaleRegression.Run();

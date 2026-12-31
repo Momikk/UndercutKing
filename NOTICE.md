@@ -35,3 +35,5 @@
 2026-12-04，0.1.2.3：Momikk 将本插件 KamiToolKit 副本的服务解析改为公开 CreateAsync<Services> 异步调用，配置读取使用 ConfigureAwait(false)，保留原生回调的框架线程调度与取消检查。沿用 MIT 许可。
 
 2026-12-10，0.1.3.0：原生界面组件改用 MidoriKami 的 [KamiToolKit 3.0.46 源码](https://github.com/MidoriKami/KamiToolKit/tree/282fd169e444337a252e20e77dc54649165d866a)，使用 GNU AGPL v3。移植以套装之王 0.1.3.0 的国服 API 15 适配为基础，保留压价之王自己的程序集、节点数据键和设置界面。完整许可随安装包分发，旧版 MIT 快照的来源及许可仍可从对应版本的源码与安装包查阅。[迁移记录](docs/kamitoolkit-migration.md) · [第三方软件许可](THIRD-PARTY-LICENSES.md)
+
+2026-12-31，0.1.4.0：最小化省电功能使用 [FFXIVClientStructs 的 3D 场景绘制标志](https://github.com/aers/FFXIVClientStructs/blob/main/FFXIVClientStructs/FFXIV/Client/Graphics/Render/Manager.cs)。为兼容 AutoRetainer 等插件，恢复时参考 [ECommons 的绘制请求约定](https://github.com/NightmareXIV/ECommons/blob/534c249d04c91e868351115afa7758184c8c3fdf/ECommons/GameFunctions/RenderDisableManager.cs)，通过 Dalamud 读取共享请求数量。窗口状态判断、暂停归属与恢复逻辑由 Momikk 独立实现。

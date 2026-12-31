@@ -2,6 +2,14 @@
 
 [中文 README](README.md) · [English README](README.en.md) · [验证记录](docs/validation.md)
 
+## 0.1.4.0 — 2026-12-31
+
+· 新增最小化省电选项，游戏最小化或收进托盘时暂停 3D 绘制，还原窗口后自动恢复。
+
+### English
+
+· Add an option to pause 3D rendering when the game is minimized or hidden in the system tray and resume it when the window is restored.
+
 ## 0.1.3.1 — 2026-12-20
 
 · 魔导机械修理材料不再触发同款蓝字和背包蓝框。

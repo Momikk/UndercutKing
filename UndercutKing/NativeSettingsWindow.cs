@@ -249,6 +249,11 @@ internal sealed unsafe class NativeSettingsWindow(Plugin plugin) : NativeAddon
         Number(panel, "后台帧数上限", 72, 5, 240, () => plugin.Config.BackgroundFps,
             value => plugin.Config.BackgroundFps = value, () => plugin.Config.LimitBackgroundFps);
         Text(panel, "默认 20 帧，切回游戏后恢复正常运行。", 114);
+        Group(panel, "最小化省电", 158);
+        Check(panel, "最小化或收进系统托盘时暂停 3D 绘制", 190,
+            () => plugin.Config.Pause3DWhenMinimized,
+            value => plugin.Config.Pause3DWhenMinimized = value,
+            "支持 Daily Routines 收进托盘。窗口还原或过图时恢复画面，普通切后台仍绘制场景。");
     }
     private void Select(int page)
     {

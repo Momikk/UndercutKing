@@ -17,6 +17,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool AutoRetryMarketSearch { get; set; } = true;
     public bool LimitBackgroundFps { get; set; } = true;
     public int BackgroundFps { get; set; } = 20;
+    public bool Pause3DWhenMinimized { get; set; }
     public int AutomaticRefreshMinutes { get; set; } = 15;
     public HighlightTheme HighlightTheme { get; set; } = HighlightTheme.Auto;
     public int FreshMinutes { get; set; } = 2 * 24 * 60;
