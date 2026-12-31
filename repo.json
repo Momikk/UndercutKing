@@ -3,7 +3,7 @@
     "Author": "Momikk",
     "Name": "压价之王 UndercutKing",
     "InternalName": "UndercutKing",
-    "AssemblyVersion": "0.1.4.0",
+    "AssemblyVersion": "0.1.4.1",
     "Description": "高亮被压价的雇员商品，在背包标出当前雇员在售的同款物品，并显示被压价的商品数量。",
     "DescriptionLoc": "高亮被压价的雇员商品，在背包标出当前雇员在售的同款物品，并显示被压价的商品数量。",
     "ApplicableVersion": "any",
@@ -21,13 +21,13 @@
     "IconUrl": "https://raw.githubusercontent.com/Momikk/UndercutKing/main/images/icon.png",
     "Punchline": "高亮被压价的雇员商品。",
     "PunchlineLoc": "高亮被压价的雇员商品。",
-    "Changelog": "版本 0.1.4.0\n· 新增最小化省电选项，游戏最小化或收进托盘时暂停 3D 绘制，还原窗口后自动恢复。\nEnglish\n· Add an option to pause 3D rendering when the game is minimized or hidden in the system tray and resume it when the window is restored.",
+    "Changelog": "版本 0.1.4.1\n· 默认开启最小化省电，仅在游戏最小化或收进托盘时暂停 3D 绘制。\nEnglish\n· Enable power saving by default. Pause 3D rendering only when the game is minimized or hidden in the system tray.",
     "AcceptsFeedback": true,
     "DownloadCount": 0,
     "IsHide": false,
     "IsTestingExclusive": false,
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/Momikk/UndercutKing/dd8fdb8ff31df1ffb076ebd1f6ce4d9023673ddf/dist/UndercutKing-0.1.4.0.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Momikk/UndercutKing/dd8fdb8ff31df1ffb076ebd1f6ce4d9023673ddf/dist/UndercutKing-0.1.4.0.zip",
-    "LastUpdate": 1798705582
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/Momikk/UndercutKing/03623ccd1a452c0f0f42ca07646909169047ee95/dist/UndercutKing-0.1.4.1.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Momikk/UndercutKing/03623ccd1a452c0f0f42ca07646909169047ee95/dist/UndercutKing-0.1.4.1.zip",
+    "LastUpdate": 1798719988
   }
 ]
