@@ -6,7 +6,7 @@
 
 <p align="center">A Dalamud plugin that helps you spot undercut retainer listings in FFXIV.</p>
 
-<p align="center"><strong>Current version: 0.1.4.0</strong></p>
+<p align="center"><strong>Current version: 0.1.4.1</strong></p>
 
 <p align="center">
   <a href="CHANGELOG.md">Changelog</a> · <a href="docs/ipc.md">Plugin IPC</a> · <a href="README.md">中文 README</a>
@@ -21,7 +21,7 @@
 - Automatically fetch market prices from Universalis
 - Automatically retry in-game market searches when rate-limited
 - Automatically limit the frame rate when the game is in the background
-- Enable power saving under Background FPS to pause 3D rendering when minimized or hidden in the system tray and resume it on restore
+- Pause 3D rendering when minimized or hidden in the system tray and resume it on restore. Enabled by default, with a switch under Background FPS
 
 Use `/uking` or `/undercutking` to toggle the window.
 

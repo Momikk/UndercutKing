@@ -2,6 +2,14 @@
 
 [中文 README](README.md) · [English README](README.en.md) · [验证记录](docs/validation.md)
 
+## 0.1.4.1 — 2026-12-31
+
+· 默认开启最小化省电，仅在游戏最小化或收进托盘时暂停 3D 绘制。
+
+### English
+
+· Enable power saving by default. Pause 3D rendering only when the game is minimized or hidden in the system tray.
+
 ## 0.1.4.0 — 2026-12-31
 
 · 新增最小化省电选项，游戏最小化或收进托盘时暂停 3D 绘制，还原窗口后自动恢复。

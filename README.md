@@ -6,7 +6,7 @@
 
 <p align="center">用于查看 FFXIV 雇员商品压价情况的 Dalamud 插件。</p>
 
-<p align="center"><strong>当前版本：0.1.4.0</strong></p>
+<p align="center"><strong>当前版本：0.1.4.1</strong></p>
 
 <p align="center">
   <a href="CHANGELOG.md">查看更新记录</a> · <a href="docs/ipc.md">插件联动 IPC</a> · <a href="README.en.md">English README</a>
@@ -21,7 +21,7 @@
 - 自动从 Universalis 获取市场报价
 - 自动重试被限流的游戏内市场查询
 - 自动限制游戏在后台运行时的帧数
-- 在「后台限帧」中开启最小化省电，最小化或收进托盘时暂停 3D 绘制，还原窗口时自动恢复
+- 最小化或收进托盘时自动暂停 3D 绘制，还原窗口时恢复。默认开启，可在「后台限帧」中关闭
 
 输入 `/uking` 或 `/undercutking` 可开关窗口。
 
